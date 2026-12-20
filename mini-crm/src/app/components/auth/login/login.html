@@ -1,0 +1,74 @@
+<mat-card appearance="outlined" class="auth-card">
+  @if (authService.submitting()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Jungiamasi" />
+  }
+
+  <mat-card-header>
+    <mat-icon mat-card-avatar aria-hidden="true">lock</mat-icon>
+    <mat-card-title role="heading" aria-level="1">Prisijungimas</mat-card-title>
+    <mat-card-subtitle>Prisijunkite, kad galėtumėte peržiūrėti ir valdyti įmonių duomenis.</mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    @if (authService.error(); as error) {
+      <div class="banner banner-error" role="alert">
+        <mat-icon aria-hidden="true">error</mat-icon>
+        <span class="banner-text">{{ error }}</span>
+        <button
+          mat-icon-button
+          type="button"
+          (click)="authService.clearError()"
+          aria-label="Uždaryti klaidos pranešimą"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+      <mat-form-field appearance="outline">
+        <mat-label>El. pašto adresas</mat-label>
+        <input
+          matInput
+          formControlName="email"
+          type="email"
+          autocomplete="email"
+          [readonly]="authService.submitting()"
+          required
+        />
+        <mat-error>Įveskite galiojantį el. pašto adresą.</mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Slaptažodis</mat-label>
+        <input
+          matInput
+          formControlName="password"
+          [type]="hidePassword() ? 'password' : 'text'"
+          autocomplete="current-password"
+          [readonly]="authService.submitting()"
+          required
+        />
+        <button
+          mat-icon-button
+          matSuffix
+          type="button"
+          (click)="togglePasswordVisibility()"
+          [attr.aria-label]="hidePassword() ? 'Rodyti slaptažodį' : 'Slėpti slaptažodį'"
+        >
+          <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+        </button>
+        <mat-error>Įveskite slaptažodį.</mat-error>
+      </mat-form-field>
+
+      <button mat-flat-button color="primary" type="submit" [disabled]="authService.submitting()">
+        {{ authService.submitting() ? 'Jungiamasi…' : 'Prisijungti' }}
+      </button>
+    </form>
+
+    <p class="switch-link">
+      Neturite paskyros?
+      <a routerLink="/register">Registruotis</a>
+    </p>
+  </mat-card-content>
+</mat-card>

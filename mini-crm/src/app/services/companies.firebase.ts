@@ -1,4 +1,3 @@
-import { getApp, getApps, initializeApp } from 'firebase/app';
 import {
   getDatabase,
   onValue,
@@ -9,6 +8,7 @@ import {
   set,
   type DataSnapshot,
 } from 'firebase/database';
+import { getFirebaseApp } from '../firebase.app';
 import { firebaseConfig } from '../firebase.config';
 import type { Company, CompanyInput, ContactPerson } from '../models/company.model';
 
@@ -116,7 +116,7 @@ export function createCompaniesDatabase() {
     );
   }
 
-  const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+  const app = getFirebaseApp();
   const db = getDatabase(app);
   const companiesRef = ref(db, 'companies');
   const connectedRef = ref(db, '.info/connected');

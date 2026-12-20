@@ -1,7 +1,44 @@
 <mat-toolbar color="primary">
-  <span>Mini CRM</span>
-  <nav aria-label="Pagrindinė navigacija">
-    <a mat-button routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Sąrašas</a>
-    <a mat-button routerLink="/companies/new" routerLinkActive="active">Nauja įmonė</a>
-  </nav>
+  <span class="brand">Mini CRM</span>
+
+  @if (authService.user(); as user) {
+    <nav aria-label="Pagrindinė navigacija">
+      <a
+        mat-button
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Sąrašas</a
+      >
+      <a mat-button routerLink="/companies/new" routerLinkActive="active">Nauja įmonė</a>
+    </nav>
+
+    <span class="spacer"></span>
+
+    <div class="user-controls">
+      <span class="user-email" [title]="user.email">{{ user.email }}</span>
+      <button
+        mat-button
+        type="button"
+        (click)="logout()"
+        [disabled]="authService.submitting()"
+      >
+        {{ authService.submitting() ? 'Atsijungiama…' : 'Atsijungti' }}
+      </button>
+    </div>
+  } @else if (!authService.initializing()) {
+    <span class="spacer"></span>
+
+    <nav aria-label="Autentifikacijos navigacija">
+      <a mat-button routerLink="/login" routerLinkActive="active">Prisijungti</a>
+      <a mat-button routerLink="/register" routerLinkActive="active">Registruotis</a>
+    </nav>
+  }
 </mat-toolbar>
+
+@if (authService.isAuthenticated() && authService.error(); as error) {
+  <div class="nav-error" role="alert">
+    <span>{{ error }}</span>
+    <button mat-button type="button" (click)="authService.clearError()">Uždaryti</button>
+  </div>
+}

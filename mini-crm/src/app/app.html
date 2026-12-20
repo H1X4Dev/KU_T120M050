@@ -1,4 +1,11 @@
 <app-navigation />
 <main>
-  <router-outlet />
+  @if (authService.initializing()) {
+    <div class="auth-loading" role="status" aria-live="polite">
+      <div class="loading-spinner" aria-hidden="true"></div>
+      <p>Tikrinama prisijungimo būsena…</p>
+    </div>
+  } @else {
+    <router-outlet />
+  }
 </main>

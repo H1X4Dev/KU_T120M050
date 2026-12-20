@@ -1,5 +1,6 @@
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import type { Company, CompanyInput } from '../models/company.model';
+import { AuthService } from './auth.service';
 
 const INITIAL_LOAD_TIMEOUT_MS = 8000;
 
@@ -9,9 +10,11 @@ type ErrorAction = 'load' | 'save' | 'delete';
 @Injectable({ providedIn: 'root' })
 export class CompaniesService {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
   private db?: CompaniesDb;
   private unsubscribeCompanies?: () => void;
   private loadTimer?: ReturnType<typeof setTimeout>;
+  private activeUid: string | null = null;
 
   private readonly companiesState = signal<readonly Company[]>([]);
   private readonly loadingState = signal(false);
@@ -33,21 +36,41 @@ export class CompaniesService {
   readonly count = computed(() => this.companies().length);
 
   constructor() {
-    void this.connect();
+    effect(() => {
+      const user = this.authService.user();
+      untracked(() => {
+        if (user) {
+          if (this.activeUid !== user.uid) {
+            this.activeUid = user.uid;
+            void this.connect();
+          }
+        } else {
+          this.activeUid = null;
+          this.disconnect();
+        }
+      });
+    });
+
     this.destroyRef.onDestroy(() => {
-      this.clearLoadTimer();
-      this.unsubscribeCompanies?.();
+      this.disconnect();
       this.db?.dispose();
     });
   }
 
   async connect(): Promise<void> {
+    if (!this.authService.isAuthenticated()) {
+      this.disconnect();
+      this.errorState.set('Norėdami pasiekti duomenų bazę, turite prisijungti.');
+      return;
+    }
+
     if (this.loadingState()) {
       return;
     }
 
     this.clearLoadTimer();
     this.unsubscribeCompanies?.();
+    this.unsubscribeCompanies = undefined;
     this.loadingState.set(true);
     this.errorState.set(null);
 
@@ -59,23 +82,29 @@ export class CompaniesService {
       return;
     }
 
+    const expectedUid = this.authService.user()?.uid ?? null;
+
     this.loadTimer = setTimeout(() => {
-      if (this.loadingState()) {
+      if (this.loadingState() && this.authService.user()?.uid === expectedUid) {
         this.loadingState.set(false);
         this.errorState.set(
-          'Nepavyko prisijungti prie Firebase Realtime Database. Patikrinkite interneto ryšį ir ar duomenų bazė sukurta Firebase konsolėje.',
+          'Nepavyko prisijungti prie Firebase Realtime Database. Patikrinkite interneto ryšį ir ar duomenų bazė pasiekiama.',
         );
       }
     }, INITIAL_LOAD_TIMEOUT_MS);
 
     try {
       const db = await this.getDatabase();
-      if (this.destroyRef.destroyed) {
+      if (this.destroyRef.destroyed || this.authService.user()?.uid !== expectedUid) {
+        this.clearLoadTimer();
         return;
       }
 
       this.unsubscribeCompanies = db.listen(
         (companies) => {
+          if (this.authService.user()?.uid !== expectedUid) {
+            return;
+          }
           this.clearLoadTimer();
           this.companiesState.set(companies);
           this.loadingState.set(false);
@@ -83,6 +112,9 @@ export class CompaniesService {
           this.errorState.set(null);
         },
         (error) => {
+          if (this.authService.user()?.uid !== expectedUid) {
+            return;
+          }
           this.clearLoadTimer();
           console.error('Firebase Realtime Database read failed:', error);
           this.loadingState.set(false);
@@ -98,6 +130,11 @@ export class CompaniesService {
   }
 
   async addCompany(input: CompanyInput): Promise<boolean> {
+    if (!this.authService.isAuthenticated()) {
+      this.saveErrorState.set('Norėdami išsaugoti įmonės duomenis, turite prisijungti.');
+      return false;
+    }
+
     if (this.savingState()) {
       return false;
     }
@@ -119,6 +156,11 @@ export class CompaniesService {
   }
 
   async deleteCompany(id: string): Promise<boolean> {
+    if (!this.authService.isAuthenticated()) {
+      this.deleteErrorState.set('Norėdami ištrinti įrašą, turite prisijungti.');
+      return false;
+    }
+
     if (this.deletingIdsState().includes(id)) {
       return false;
     }
@@ -147,6 +189,19 @@ export class CompaniesService {
     this.deleteErrorState.set(null);
   }
 
+  private disconnect(): void {
+    this.clearLoadTimer();
+    this.unsubscribeCompanies?.();
+    this.unsubscribeCompanies = undefined;
+    this.companiesState.set([]);
+    this.loadingState.set(false);
+    this.loadedState.set(false);
+    this.errorState.set(null);
+    this.saveErrorState.set(null);
+    this.deleteErrorState.set(null);
+    this.deletingIdsState.set([]);
+  }
+
   private async getDatabase(): Promise<CompaniesDb> {
     if (this.db) {
       return this.db;
@@ -173,12 +228,12 @@ export class CompaniesService {
       const lower = error.message.toLowerCase();
       if (lower.includes('permission_denied') || lower.includes('permission denied')) {
         if (action === 'load') {
-          return 'Neturite teisių nuskaityti duomenų iš Firebase Realtime Database. Patikrinkite duomenų bazės taisykles.';
+          return 'Trūksta teisių nuskaityti duomenų iš Firebase Realtime Database. Patikrinkite, ar esate prisijungę, ir duomenų bazės taisykles.';
         }
         if (action === 'save') {
-          return 'Neturite teisių įrašyti duomenų į Firebase Realtime Database. Patikrinkite duomenų bazės taisykles.';
+          return 'Trūksta teisių įrašyti duomenų į Firebase Realtime Database. Patikrinkite, ar esate prisijungę, ir duomenų bazės taisykles.';
         }
-        return 'Neturite teisių ištrinti įrašo iš Firebase Realtime Database. Patikrinkite duomenų bazės taisykles.';
+        return 'Trūksta teisių ištrinti įrašo iš Firebase Realtime Database.';
       }
 
       if (error.name === 'DatabaseTimeoutError') {
