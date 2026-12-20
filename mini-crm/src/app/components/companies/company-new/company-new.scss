@@ -1,3 +1,7 @@
+mat-card {
+  overflow: hidden;
+}
+
 mat-card-content {
   padding-top: 16px !important;
 }
@@ -5,6 +9,32 @@ mat-card-content {
 h2 {
   margin: 24px 0 16px;
   font-size: 1.1rem;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.banner-text {
+  flex: 1;
+}
+
+.banner-success {
+  background: #e8f5e9;
+  color: #1b5e20;
+  border: 1px solid #a5d6a7;
+}
+
+.banner-error {
+  background: #fdecea;
+  color: #b71c1c;
+  border: 1px solid #ef9a9a;
 }
 
 .fields {
@@ -30,6 +60,9 @@ h2 {
   font-size: 1rem;
 }
 
-button[type="submit"] {
-  margin: 24px 0 0 12px;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
 }

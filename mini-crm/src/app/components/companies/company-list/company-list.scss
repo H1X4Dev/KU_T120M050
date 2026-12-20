@@ -1,0 +1,114 @@
+mat-card {
+  overflow: hidden;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 8px;
+}
+
+mat-card-content {
+  padding-top: 8px !important;
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+
+.banner-text {
+  flex: 1;
+  min-width: 200px;
+}
+
+.banner-error {
+  background: #fdecea;
+  color: #b71c1c;
+  border: 1px solid #ef9a9a;
+}
+
+.loading-state,
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 16px;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.empty-state mat-icon {
+  font-size: 40px;
+  width: 40px;
+  height: 40px;
+  opacity: 0.6;
+}
+
+mat-accordion {
+  display: block;
+  margin-top: 8px;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px 20px;
+  margin: 0 0 16px;
+}
+
+.details-grid dt {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.6);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.details-grid dd {
+  margin: 2px 0 0;
+  font-size: 0.95rem;
+  word-break: break-word;
+}
+
+.contacts-section {
+  margin-top: 16px;
+}
+
+.contacts-section h3 {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.contacts-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.contact-item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 8px 12px;
+  border: 1px solid #e0e3eb;
+  border-radius: 6px;
+  background: #fafbfe;
+  font-size: 0.92rem;
+}
+
+.muted {
+  color: rgba(0, 0, 0, 0.6);
+  margin: 0;
+}

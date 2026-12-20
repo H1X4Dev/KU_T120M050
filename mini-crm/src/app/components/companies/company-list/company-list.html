@@ -1,11 +1,154 @@
 <mat-card appearance="outlined">
+  @if (companiesService.loading()) {
+    <mat-progress-bar mode="indeterminate" aria-label="Kraunami įmonių duomenys" />
+  }
+
   <mat-card-header>
-    <mat-card-title>Įmonių sąrašas</mat-card-title>
+    <mat-icon mat-card-avatar aria-hidden="true">business</mat-icon>
+    <mat-card-title role="heading" aria-level="1">Įmonių sąrašas</mat-card-title>
+    <mat-card-subtitle aria-live="polite" aria-atomic="true">
+      @if (companiesService.loading()) {
+        Kraunami duomenys iš Firebase Realtime Database…
+      } @else if (companiesService.error() && !companiesService.loaded()) {
+        Nepavyko užkrauti duomenų
+      } @else if (companiesService.loaded()) {
+        Duomenys užkrauti · Iš viso įmonių: {{ companiesService.count() }}
+      }
+    </mat-card-subtitle>
   </mat-card-header>
-  <mat-card-content>
-    <p>Įmonių išsaugojimas ir sąrašas bus įgyvendinti vėliau. Šiuo metu registracijos duomenys išvedami į naršyklės konsolę.</p>
-  </mat-card-content>
-  <mat-card-actions>
-    <a mat-flat-button color="primary" routerLink="/companies/new">Registruoti įmonę</a>
+
+  <mat-card-actions class="header-actions">
+    <a mat-flat-button color="primary" routerLink="/companies/new">
+      <mat-icon>add</mat-icon>
+      Registruoti įmonę
+    </a>
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="companiesService.connect()"
+      [disabled]="companiesService.loading()"
+    >
+      <mat-icon>refresh</mat-icon>
+      Atnaujinti
+    </button>
   </mat-card-actions>
+
+  <mat-card-content>
+    @if (companiesService.error(); as error) {
+      <div class="banner banner-error" role="alert">
+        <mat-icon aria-hidden="true">error</mat-icon>
+        <span class="banner-text">{{ error }}</span>
+        <button
+          mat-stroked-button
+          type="button"
+          (click)="companiesService.connect()"
+          [disabled]="companiesService.loading()"
+        >
+          Bandyti dar kartą
+        </button>
+      </div>
+    }
+
+    @if (companiesService.deleteError(); as deleteError) {
+      <div class="banner banner-error" role="alert">
+        <mat-icon aria-hidden="true">error</mat-icon>
+        <span class="banner-text">{{ deleteError }}</span>
+        <button
+          mat-icon-button
+          type="button"
+          (click)="companiesService.clearDeleteError()"
+          aria-label="Uždaryti klaidos pranešimą"
+        >
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+    }
+
+    @if (companiesService.loading() && !companiesService.loaded()) {
+      <div class="loading-state" role="status" aria-live="polite">
+        <mat-spinner diameter="36" />
+        <p>Kraunami įmonių duomenys iš duomenų bazės…</p>
+      </div>
+    } @else if (companiesService.loaded() && companiesService.count() === 0) {
+      <div class="empty-state">
+        <mat-icon aria-hidden="true">inventory_2</mat-icon>
+        <p>Įmonių sąrašas dar tuščias. Užregistruokite pirmąją įmonę.</p>
+      </div>
+    } @else if (companiesService.count() > 0) {
+      <mat-accordion multi role="list" aria-label="Užregistruotos įmonės">
+        @for (company of companiesService.companies(); track company.id) {
+          <mat-expansion-panel expanded role="listitem">
+            <mat-expansion-panel-header>
+              <mat-panel-title>{{ company.companyName }}</mat-panel-title>
+              <mat-panel-description>{{ company.email }}</mat-panel-description>
+            </mat-expansion-panel-header>
+
+            <dl class="details-grid">
+              <div>
+                <dt>El. paštas</dt>
+                <dd>{{ company.email }}</dd>
+              </div>
+              @if (company.companyCode) {
+                <div>
+                  <dt>Įmonės kodas</dt>
+                  <dd>{{ company.companyCode }}</dd>
+                </div>
+              }
+              @if (company.vatCode) {
+                <div>
+                  <dt>PVM kodas</dt>
+                  <dd>{{ company.vatCode }}</dd>
+                </div>
+              }
+              @if (company.phone) {
+                <div>
+                  <dt>Telefonas</dt>
+                  <dd>{{ company.phone }}</dd>
+                </div>
+              }
+              @if (company.address) {
+                <div>
+                  <dt>Adresas</dt>
+                  <dd>{{ company.address }}</dd>
+                </div>
+              }
+            </dl>
+
+            <mat-divider />
+
+            <div class="contacts-section">
+              <h3>Kontaktiniai asmenys ({{ company.contacts.length }})</h3>
+              @if (company.contacts.length > 0) {
+                <ul class="contacts-list">
+                  @for (contact of company.contacts; track $index) {
+                    <li class="contact-item">
+                      <strong>{{ contact.firstName }} {{ contact.lastName }}</strong>
+                      <span>{{ contact.position }}</span>
+                      <span>{{ contact.phone }}</span>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">Kontaktinių asmenų nenurodyta.</p>
+              }
+            </div>
+
+            <mat-action-row>
+              <button
+                mat-button
+                color="warn"
+                type="button"
+                (click)="removeCompany(company)"
+                [disabled]="isDeleting(company.id)"
+                [attr.aria-label]="'Ištrinti įmonę „' + company.companyName + '“'"
+              >
+                <mat-icon>delete_outline</mat-icon>
+                {{ isDeleting(company.id) ? 'Trinama…' : 'Ištrinti' }}
+              </button>
+            </mat-action-row>
+          </mat-expansion-panel>
+        }
+      </mat-accordion>
+    }
+  </mat-card-content>
 </mat-card>

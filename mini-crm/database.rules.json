@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "companies": {
+      ".read": true,
+      "$companyId": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['companyName', 'email', 'contacts']) && newData.child('companyName').isString() && newData.child('companyName').val().length >= 2 && newData.child('companyName').val().length <= 30 && newData.child('email').isString() && newData.child('email').val().length > 0 && newData.child('contacts').hasChildren()"
+      }
+    }
+  }
+}
